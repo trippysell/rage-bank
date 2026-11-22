@@ -1,5 +1,5 @@
 const {inspect } = require('node:util')
-const { assertValidAmount } = require('../src/validation')
+const { assertValidAmount, assertValidId } = require('../src/validation')
 const { BankError } = require('../src/errors')
 
 function passes(check, value){
@@ -24,14 +24,40 @@ const amountCases = [
     [1.5, false],
     ['100', false],
 ]
+const idCases = [
+  [1, true],
+  [42, true],
+  [Number.MAX_SAFE_INTEGER, true],
+  [0, false],
+  [-1, false],
+  [1.5, false],
+  ['1', false],
+  ['abc', false],
+  ['1abc', false],
+  ['', false],
+  [' ', false],
+  [NaN, false],
+  [Infinity, false],
+  [null, false],
+  [undefined, false],
+  [true, false],
+  [10n, false],
+];
 
-let failed = 0 
-for( const [value, shouldPass] of amountCases) {
-    const actual = passes(assertValidAmount, value);
-    const ok = actual === shouldPass;
-    if(!ok) failed++
-    console.log(ok ? 'OK': 'FAIL', inspect(value), '--', actual ? 'принято' : 'отколонено');
+function runSuite(title, check, cases) {
+    console.log(`\n ${title}`)
+    let failed = 0;
+    for(const [value, shouldPass] of cases){
+        const actual = passes(check, value)
+        const ok = actual === shouldPass
+        if(!ok) failed++
+        console.log(ok ? "OK" : "FAIL", inspect(value), "--", actual ? 'принято' : 'отклонено')
+    }
+    return failed
 }
 
-console.log(failed === 0 ? "Все тесты пройдены!" : `Провелено тестов: ${failed}`)
+const failed = 
+    runSuite('Сумма', assertValidAmount, amountCases) + runSuite('Идентификатор', assertValidId, idCases)
+
+console.log(failed === 0 ? 'Все тесты пройдены!' : `Провалено: ${failed}`)
 process.exitCode = failed === 0 ? 0 : 1;
