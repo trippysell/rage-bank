@@ -14,6 +14,12 @@ async function increaseCash(characterId, amount, conn = pool) {
     )
     return result.affectedRows === 1
 }
+async function findById(characterId, conn = pool) {
+    const [rows] = await conn.execute(
+        "SELECT id FROM characters WHERE id = ?",
+        [characterId]
+    );
+    return rows[0] || null
+}
 
-
-module.exports = { decreaseCash, increaseCash }
+module.exports = { decreaseCash, increaseCash, findById,}

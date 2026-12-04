@@ -31,4 +31,21 @@ async function decreaseBalance(billId, amount, conn = pool) {
     )
     return result.affectedRows === 1
 }
-module.exports = { findById, findByIdForUpdate, increaseBalance, decreaseBalance }
+
+async function create(characterId, billType, conn = pool) {
+    const [result] = await conn.execute(
+        'INSERT INTO bank_accounts (character_id, bill_type) VALUES (?, ?)',
+        [characterId, billType]
+    )
+    return result.insertId
+}
+
+async function findByCharacterId(characterId, conn = pool) {
+    const [rows] = await conn.execute(
+        'SELECT bill_id, character_id, balance, bill_type FROM bank_accounts WHERE character_id = ? ORDER BY bill_id',
+        [characterId]
+    )
+    return rows
+}
+
+module.exports = { findById, findByIdForUpdate, increaseBalance, decreaseBalance, create, findByCharacterId}

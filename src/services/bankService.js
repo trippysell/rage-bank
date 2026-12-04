@@ -136,4 +136,38 @@ async function transfer(characterId, senderBillId, receiverBillId, amount) {
         }, conn)
     })
 }
-module.exports = { getBalance, deposit, withdraw, transfer}
+
+const ACCOUNT_TYPES = ['main', 'savings'];
+
+async function openAccount(characterId, billType) {
+    assertValidId(characterId)
+    const checkCharacter = await characters.findById(characterId)
+
+    if(!checkCharacter){
+        throw new BankError('CHARACTER_NOT_FOUND', 'Пользователь не найден')
+    }
+
+    if(!ACCOUNT_TYPES.includes(billType)){
+        throw new BankError('INVALID_ACCOUNT_TYPE', 'Неизвестный тип счёта')
+    }
+    const existingAccounts = await accounts.findByCharacterId(characterId)
+    const alreadyHasType = existingAccounts.some(
+        (account) => account.bill_type === billType
+    )
+
+    if(alreadyHasType) {
+        throw new BankError('ACCOUNT_TYPE_ALREADY_EXISTS','У персонажа уже есть счёт этого типа')
+    }
+
+    try{
+        return await accounts.create(characterId, billType)
+    } catch(err) {
+        if(err.code === "ER_DUP_ENTRY"){
+            throw new BankError('ACCOUNT_TYPE_ALREADY_EXISTS','У персонажа уже есть счёт этого типа')
+        }
+        throw err
+    }
+}
+
+
+module.exports = { getBalance, deposit, withdraw, transfer, openAccount}

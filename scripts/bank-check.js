@@ -11,6 +11,7 @@ const pool = require('../src/db')
 const bank = require('../src/services/bankService')
 const { BankError } = require('../src/errors')
 const transactions = require('../src/repositories/transactionRepository')
+const accounts = require('../src/repositories/accountRepository')
 
 
 async function expectBankError(label, fn, expectedCode) {
@@ -55,6 +56,7 @@ function assertEqual(label, actual, expected) {
 
 async function resetFixtures() {
     await pool.execute('DELETE FROM transactions')
+    await pool.execute("DELETE FROM bank_accounts WHERE character_id = 1 AND bill_type = 'savings'")
     await pool.execute('UPDATE characters SET cash = CASE id WHEN 1 THEN 5000 WHEN 2 THEN 1000 WHEN 3 THEN 50 END WHERE id IN (1, 2, 3)')
     await pool.execute('UPDATE bank_accounts SET balance = CASE bill_id WHEN 1 THEN 400 WHEN 2 THEN 700 WHEN 3 THEN 0 END WHERE bill_id IN (1, 2, 3)')
 }
@@ -187,6 +189,27 @@ async function main() {
         ])
         assertEqual('параллельные переводы: баланс отправителя', await bank.getBalance(1), concurrentSenderBefore - 50)
         assertEqual('параллельные переводы: баланс получателя', await bank.getBalance(2), concurrentReceiverBefore + 50)
+
+        await expectBankError(
+            'openAccount: персонаж не найден',
+            () => bank.openAccount(999, 'savings'),
+            'CHARACTER_NOT_FOUND'
+        )
+        await expectBankError(
+            'openAccount: неизвестный тип',
+            () => bank.openAccount(1, 'crypto'),
+            'INVALID_ACCOUNT_TYPE'
+        )
+
+        const newSavingsBillId = await bank.openAccount(1, 'savings')
+        const characterAccounts = await accounts.findByCharacterId(1)
+        assertEqual('openAccount возвращает ID нового счёта', Number.isInteger(newSavingsBillId), true)
+        assertEqual('персонаж может иметь savings вместе с main', characterAccounts.length, 2)
+        await expectBankError(
+            'openAccount: тип уже существует',
+            () => bank.openAccount(1, 'savings'),
+            'ACCOUNT_TYPE_ALREADY_EXISTS'
+        )
     } catch (err) {
         process.exitCode = 1
         console.error(err)
