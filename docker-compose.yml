@@ -12,5 +12,20 @@ services:
     volumes:
       - bank-rage-db:/var/lib/mysql
     restart: unless-stopped
+  db-test:
+    image: mysql:8.0
+    container_name: rage-bank-test-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: rage_bank_test
+      MYSQL_USER: rage_test
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3308:3306"
+    volumes:
+      - bank-rage-test-db:/var/lib/mysql
+      - ./sql/test:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
 volumes:
   bank-rage-db:
+  bank-rage-test-db:
