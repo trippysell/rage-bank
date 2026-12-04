@@ -7,4 +7,19 @@ async function findById(billId, conn = pool) {
     );
     return rows[0] || null
 }
-module.exports = { findById }
+async function increaseBalance(billId, amount, conn = pool) {
+    const [result] = await conn.execute(
+        'UPDATE bank_accounts SET balance = balance + ? WHERE bill_id = ?',
+        [amount, billId]
+    )
+    return result.affectedRows === 1
+}
+
+async function decreaseBalance(billId, amount, conn = pool) {
+    const [result] = await conn.execute(
+        'UPDATE bank_accounts SET balance = balance - ? WHERE bill_id = ? AND balance >= ?',
+        [amount, billId, amount]
+    )
+    return result.affectedRows === 1
+}
+module.exports = { findById, increaseBalance, decreaseBalance }
