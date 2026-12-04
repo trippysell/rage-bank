@@ -169,5 +169,20 @@ async function openAccount(characterId, billType) {
     }
 }
 
+async function getHistory(billId, limit = 20) {
+    assertValidId(billId)
 
-module.exports = { getBalance, deposit, withdraw, transfer, openAccount}
+    if(!Number.isSafeInteger(limit) || limit <= 0){
+        throw new BankError('INVALID_LIMIT', 'Лимит истории должен быть положительным целым числом')
+    }
+
+    const account = await accounts.findById(billId)
+
+    if(!account){
+        throw new BankError('ACCOUNT_NOT_FOUND', 'Банковский счёт не найден')
+    }
+
+    return transactions.findByAccountId(billId, limit)
+}
+
+module.exports = { getBalance, deposit, withdraw, transfer, openAccount, getHistory}

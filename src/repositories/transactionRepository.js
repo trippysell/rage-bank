@@ -17,4 +17,16 @@ async function create(data, conn = pool) {
     return result.insertId;
 }
 
-module.exports = { create }
+async function findByAccountId(billId, limit, conn = pool) {
+    const [rows] = await conn.execute(
+        `SELECT transaction_id, sender_account_id, receiver_account_id, 
+            amount, transaction_type, comment, created_at
+        FROM transactions
+        WHERE sender_account_id = ? OR receiver_account_id = ? 
+        ORDER BY created_at DESC, transaction_id DESC 
+        LIMIT ?`, [billId, billId, limit]
+    )
+    return rows
+}
+
+module.exports = { create, findByAccountId}

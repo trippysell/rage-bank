@@ -210,6 +210,26 @@ async function main() {
             () => bank.openAccount(1, 'savings'),
             'ACCOUNT_TYPE_ALREADY_EXISTS'
         )
+
+        await expectBankError(
+            'getHistory: лимит не положительный',
+            () => bank.getHistory(1, 0),
+            'INVALID_LIMIT'
+        )
+        await expectBankError(
+            'getHistory: счёт не найден',
+            () => bank.getHistory(999),
+            'ACCOUNT_NOT_FOUND'
+        )
+
+        const history = await bank.getHistory(1, 2)
+        assertEqual('getHistory соблюдает лимит', history.length, 2)
+        assertEqual(
+            'getHistory сортирует от новых к старым',
+            history[0].transaction_id > history[1].transaction_id,
+            true
+        )
+        assertEqual('getHistory пустого счёта возвращает пустой список', (await bank.getHistory(3)).length, 0)
     } catch (err) {
         process.exitCode = 1
         console.error(err)
