@@ -154,6 +154,39 @@ async function main() {
         assertEqual('откат сохраняет наличные', rollbackCashAfter, rollbackCashBefore)
         assertEqual('откат сохраняет баланс', rollbackBalanceAfter, rollbackBalanceBefore)
         assertEqual('откат не оставляет запись истории', rollbackDepositsAfter, rollbackDepositsBefore)
+
+        await expectBankError(
+            'transfer: нельзя перевести на тот же счёт',
+            () => bank.transfer(1, 1, 1, 50),
+            'TRANSFER_TO_SAME_ACCOUNT'
+        )
+        await expectBankError(
+            'transfer: отправитель не владелец счёта',
+            () => bank.transfer(2, 1, 2, 50),
+            'ACCOUNT_OWNER_MISMATCH'
+        )
+        await expectBankError(
+            'transfer: недостаточно средств',
+            () => bank.transfer(3, 3, 1, 50),
+            'INSUFFICIENT_FUNDS'
+        )
+
+        const senderBalanceBefore = await bank.getBalance(1)
+        const receiverBalanceBefore = await bank.getBalance(2)
+        const transfersBefore = await getTransactionCount('transfer')
+        await bank.transfer(1, 1, 2, 50)
+        assertEqual('transfer списывает со счёта отправителя', await bank.getBalance(1), senderBalanceBefore - 50)
+        assertEqual('transfer зачисляет получателю', await bank.getBalance(2), receiverBalanceBefore + 50)
+        assertEqual('transfer записывает историю', await getTransactionCount('transfer'), transfersBefore + 1)
+
+        const concurrentSenderBefore = await bank.getBalance(1)
+        const concurrentReceiverBefore = await bank.getBalance(2)
+        await Promise.all([
+            bank.transfer(1, 1, 2, 25),
+            bank.transfer(1, 1, 2, 25),
+        ])
+        assertEqual('параллельные переводы: баланс отправителя', await bank.getBalance(1), concurrentSenderBefore - 50)
+        assertEqual('параллельные переводы: баланс получателя', await bank.getBalance(2), concurrentReceiverBefore + 50)
     } catch (err) {
         process.exitCode = 1
         console.error(err)

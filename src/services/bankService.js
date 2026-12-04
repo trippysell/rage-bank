@@ -84,5 +84,56 @@ async function withdraw(characterId, billId, amount) {
             type: 'withdraw',
         }, conn)
     })
+
 }
-module.exports = { getBalance, deposit, withdraw}
+async function transfer(characterId, senderBillId, receiverBillId, amount) {
+    assertValidAmount(amount)
+    assertValidId(senderBillId)
+    assertValidId(characterId)
+    assertValidId(receiverBillId)
+
+    if(senderBillId === receiverBillId) {
+        throw new BankError('TRANSFER_TO_SAME_ACCOUNT', "Нельзя перевести деньги на тот же счет")
+    }
+
+    return withTransaction(async (conn) => {
+        const [firstBillId, secondBillId] = [senderBillId, receiverBillId]
+            .sort((a, b) => a - b);
+
+        const firstAccount = await accounts.findByIdForUpdate(firstBillId, conn)
+        const secondAccount = await accounts.findByIdForUpdate(secondBillId, conn)
+
+        if(!firstAccount || !secondAccount) {
+            throw new BankError('ACCOUNT_NOT_FOUND', 'Счёт отправителя или получателя не найден')
+        }
+        
+        const senderAccount = firstAccount.bill_id === senderBillId ? firstAccount : secondAccount
+
+        const receiverAccount = firstAccount.bill_id === receiverBillId ? firstAccount : secondAccount
+
+        if ( senderAccount.character_id !== characterId) {
+            throw new BankError ('ACCOUNT_OWNER_MISMATCH', 'Счёт отправителя принадлежит другому персонажу')
+        }
+        if(senderAccount.balance < amount){
+            throw new BankError ('INSUFFICIENT_FUNDS', 'Недостаточно средств на счёте отправителя')
+        }
+        const senderWasDebited = await accounts.decreaseBalance(senderBillId, amount, conn)
+
+        if(!senderWasDebited) {
+            throw new BankError('INSUFFICIENT_FUNDS', 'Недостаточно средств на счёте отправителя')
+        }
+
+        const receiverWasCredited = await accounts.increaseBalance(receiverBillId, amount, conn)
+
+        if(!receiverWasCredited){
+            throw new BankError('ACCOUNT_UPDATE_FAILED', 'Не удалось зачислить деньги получателю')
+        }
+        await transactions.create({
+            senderAccountId: senderBillId,
+            receiverAccountId: receiverBillId,
+            amount,
+            type: 'transfer'
+        }, conn)
+    })
+}
+module.exports = { getBalance, deposit, withdraw, transfer}
