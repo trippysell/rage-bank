@@ -2,12 +2,11 @@
 async function main() {
     const pool = require('../src/db')
     try {
-        const [rows] = await pool.execute('SELECT 1 AS ok')
-        console.log(rows[0])
-        const [characters] = await pool.execute('SELECT * FROM characters');
-        console.log(characters)
+        await pool.execute('SELECT 1 AS ok')
+        console.info('Подключение к базе данных успешно')
     } catch (err) {
-        console.log('Ошибка запроса', err);
+        console.error('Ошибка запроса к базе данных:', err)
+        process.exitCode = 1
     } finally {
         await pool.end()
     }
