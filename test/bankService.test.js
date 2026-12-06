@@ -10,12 +10,15 @@ const { test, after, beforeEach } = require("node:test")
 const assert = require('node:assert/strict')
 const pool = require('../src/db')
 const bank = require('../src/services/bankService')
+const accounts = require('../src/repositories/accountRepository')
 const { BankError } = require('../src/errors');
+
 
 
 
 async function resetFixtures() {
     await pool.execute('DELETE FROM transactions')
+    await pool.execute('DELETE FROM bank_accounts WHERE character_id = 1 AND bill_type = "savings"')
     await pool.execute(`UPDATE characters SET cash = CASE id WHEN 1 THEN 5000 WHEN 2 THEN 1000 WHEN 3 THEN 50 END WHERE id IN (1, 2, 3)`)
     await pool.execute('UPDATE bank_accounts SET balance = CASE bill_id WHEN 1 THEN 400 WHEN 2 THEN 700 WHEN 3 THEN 0 END WHERE bill_id IN (1, 2, 3)');
 }
@@ -142,6 +145,62 @@ test('transfer проверяет два одновременных перево
 
     assert.equal(balanceAfter, balanceBefore - 50)
     assert.equal(secondBalanceAfter, secondBalanceBefore + 50)
+})
+
+test('OpenAccount создает персонажу счет savings', async () => {
+    const billId = await bank.openAccount(1, 'savings')
+    const account = await accounts.findById(billId)
+
+    assert.equal(account.character_id, 1)
+    assert.equal(account.bill_type, 'savings')
+    assert.equal(account.balance, 0)
+})
+
+test('OpenAccount сообщает об ошибке, персонаж не найден', async () => {
+    await assert.rejects(bank.openAccount(999, 'savings'),
+    (err) => err instanceof BankError && err.code === 'CHARACTER_NOT_FOUND'
+    )
+})
+
+test('OpenAccount сообщает об ошибке, неправильное название счета', async () => {
+    await assert.rejects(bank.openAccount(1, 'crypto'),
+    (err) => err instanceof BankError && err.code === 'INVALID_ACCOUNT_TYPE'
+    )
+})
+
+test('OpenAccount сообщает об ошибке, такой счет уже создан', async () => {
+    await assert.rejects(bank.openAccount(1, 'main'),
+    (err) => err instanceof BankError && err.code === 'ACCOUNT_TYPE_ALREADY_EXISTS'
+    )
+})
+
+test('getHistory сообщает об ошибке, если счёт не найден', async () => {
+    await assert.rejects(bank.getHistory(999),
+    (err) => err instanceof BankError && err.code === 'ACCOUNT_NOT_FOUND'
+    )
+})
+
+test('getHistory отклоняет нулевой лимит', async () => {
+    await assert.rejects(bank.getHistory(1, 0),
+    (err) => err instanceof BankError && err.code === 'INVALID_LIMIT'
+    )
+})
+
+test('getHistory ограничивает количество и возвращает последние операции', async () => {
+    await bank.transfer(1, 1, 2, 25)
+    await bank.deposit(1, 1, 100)
+    await bank.withdraw(1, 1, 100)
+
+    const history = await bank.getHistory(1, 2)
+
+    assert.equal(history.length, 2)
+    assert.deepEqual(
+        history.map(({ transaction_type, amount}) => ({transaction_type, amount})),
+        [
+            {transaction_type: 'withdraw', amount: 100},
+            {transaction_type: 'deposit', amount: 100}
+        ]
+)
 })
 
 after(async () => {
