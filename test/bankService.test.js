@@ -13,6 +13,7 @@ const bank = require('../src/services/bankService')
 const { BankError } = require('../src/errors');
 
 
+
 async function resetFixtures() {
     await pool.execute('DELETE FROM transactions')
     await pool.execute(`UPDATE characters SET cash = CASE id WHEN 1 THEN 5000 WHEN 2 THEN 1000 WHEN 3 THEN 50 END WHERE id IN (1, 2, 3)`)
@@ -61,6 +62,86 @@ test('deposit сообщает об ошибке, если наличных не
 
     assert.equal(cashAfter, cashBefore)
     assert.equal(balanceAfter, balanceBefore)
+})
+
+test('withdraw увеличивает наличные и уменьшает баланс счёта', async () => {
+    const cashBefore = await getCash(1)
+    const balanceBefore = await bank.getBalance(1)
+
+    await bank.withdraw(1, 1, 100)
+
+    const cashAfter = await getCash(1)
+    const balanceAfter = await bank.getBalance(1)
+
+    assert.equal(cashAfter, cashBefore + 100)
+    assert.equal(balanceAfter, balanceBefore - 100)
+})
+
+test('transfer уменьшает деньги отправителя и увеличивает деньги получателя', async () => {
+    const balanceBefore = await bank.getBalance(1)
+    const secondBalanceBefore = await bank.getBalance(2)
+
+    await bank.transfer(1, 1, 2, 50)
+
+    const balanceAfter = await bank.getBalance(1)
+    const secondBalanceAfter = await bank.getBalance(2)
+
+    assert.equal(balanceAfter, balanceBefore - 50)
+    assert.equal(secondBalanceAfter, secondBalanceBefore + 50)
+})
+
+test('transfer сообщает об ошибке, одинаковый ID отправителя и получателя', async () => {
+    const balanceBefore = await bank.getBalance(1)
+    await assert.rejects(bank.transfer(1, 1, 1, 50),
+    (err) => err instanceof BankError && err.code === 'TRANSFER_TO_SAME_ACCOUNT'
+    )
+
+    const balanceAfter = await bank.getBalance(1)
+
+    assert.equal(balanceAfter, balanceBefore)
+})
+
+test('transfer сообщает об ошибке, персонаж не владеет счетом', async () => {
+    const balanceBefore = await bank.getBalance(1)
+
+    await assert.rejects(bank.transfer(2, 1, 2, 50),
+    (err) => err instanceof BankError && err.code === 'ACCOUNT_OWNER_MISMATCH'
+    )
+
+    const balanceAfter = await bank.getBalance(1)
+
+    assert.equal(balanceAfter, balanceBefore)
+})
+
+test('transfer сообщает об ошибке, на счете не достаточно средств', async () => {
+    const balanceBefore = await bank.getBalance(1)
+    const secondBalanceBefore = await bank.getBalance(3)
+
+    await assert.rejects(bank.transfer(3, 3, 1, 50),
+    (err) => err instanceof BankError && err.code === 'INSUFFICIENT_FUNDS'
+    )
+
+    const balanceAfter = await bank.getBalance(1)
+    const secondBalanceAfter = await bank.getBalance(3)
+
+    assert.equal(balanceAfter, balanceBefore)
+    assert.equal(secondBalanceAfter, secondBalanceBefore)
+})
+
+test('transfer проверяет два одновременных перевода', async () => {
+    const balanceBefore = await bank.getBalance(1)
+    const secondBalanceBefore = await bank.getBalance(2)
+
+    await Promise.all([
+        bank.transfer(1, 1, 2, 25),
+        bank.transfer(1, 1, 2, 25)
+    ])
+
+    const balanceAfter = await bank.getBalance(1)
+    const secondBalanceAfter = await bank.getBalance(2)
+
+    assert.equal(balanceAfter, balanceBefore - 50)
+    assert.equal(secondBalanceAfter, secondBalanceBefore + 50)
 })
 
 after(async () => {
