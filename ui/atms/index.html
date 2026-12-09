@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Городской банк</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="./app.js" defer></script>
+</head>
+<body>
+    <main class="atm">
+        <header class="atm_header">
+            <p class="atm_brand">CITY BANK</p>
+            <button class="atm_close" type="button" aria-label="Закрыть окно">×</button>
+        </header>
+
+        <section class="account" aria-labelledby="account-title">
+            <label for="account-type">Счет</label>
+            <select id="account-type">
+                <option value="main">Основной</option>
+                <option value="savings">Сберегательной</option>
+            </select>
+
+            <h1 id="account-title">Баланс</h1>
+            <p class="account_balance">₽ 5 000</p>
+        </section>
+
+        <section class="actions" aria-label="Операции">
+            <button type="button" data-operation="deposit">Пополнить</button>
+            <button type="button" data-operation="withdraw">Снять</button>
+            <button type="button" data-operation="transfer">Перевести</button>
+        </section>
+        
+        <section class="operation" id="operation-panel" aria-live="polite" hidden>
+            <h2 id="operation-title"></h2>
+
+            <form id="operation-form">
+                <label for="operation-amount">Сумма</label>
+                <input 
+                    id="operation-amount"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                >
+                <div class="operation-buttons">
+                    <button type="submit">Продолжить</button>
+                    <button type="button" id="operation-cancel">Отмена</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="history" aria-labelledby="history-title">
+            <h2 id="history-title">Последние операции</h2>
+            <ul class="history_list" aria-live="polite"></ul>
+        </section>
+    </main>
+</body>
+</html>

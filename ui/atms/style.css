@@ -1,0 +1,210 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    color: #f3f5f7;
+    background: radial-gradient(ellipse at top, #263640 0%, #11181d 60%, #090d10 100%);
+}
+
+.atm {
+    width: min(900px, calc(100% - 32px));
+    padding: 32px;
+    border: 1px solid #394951;
+    border-radius: 20px;
+    background: #182126;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 45%);
+}
+
+.atm_header { 
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #394951;
+}
+
+.atm_brand {
+    margin: 0;
+    color: #70d6b1;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.atm_close {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #394951;
+    border-radius: 50%;
+    color: #f3f5f7;
+    background: transparent;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.account { 
+    padding: 28px 0;
+}
+
+.account label {
+    display: block;
+    margin-bottom: 8px;
+    color: #aab7bd;
+    font-size: 16px;
+}
+
+#account-type {
+    min-width: 220px;
+    padding: 12px 14px;
+    border: 1px solid #394951;
+    border-radius: 8px;
+    color: #f3f5f7;
+    background: #11181d;
+    font-size: 18px;
+}
+
+.account h1 {
+    margin: 28px 0;
+    color: #aab7bd;
+    font-size: 18px;
+    font-weight: 400;
+}
+
+.account_balance {
+    margin: 0;
+    font-size: 40px;
+    font-weight: 700;
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+}
+
+.actions button {
+    padding: 14px;
+    border: 0;
+    border-radius: 8px;
+    color: #102019;
+    background: #70d6b1;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.actions button:hover {
+    background: #8ae5c3;
+}
+
+.actions button:focus-visible, 
+.atm_close:focus-visible {
+    outline: 3px solid #f3f5f7;
+    outline-offset: 3px;
+}
+
+.history {
+    padding-top: 24px;
+    border-top: 1px solid #394951;
+}
+
+.history h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+}
+
+.history_list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.history_empty {
+    padding: 16px;
+    color: #aab7bd;
+    border: 1px solid #70d6b1;
+    border-radius: 8px;
+    background: #11181d;
+}
+
+.history_item {
+    border-left: 3px solid #70d6b1;
+    padding-left: 10px;
+}
+
+
+.operation {
+    margin-bottom: 32px;
+    padding: 20px;
+    border: 1px solid #394951;
+    border-radius: 12px;
+    background: #11181d;
+}
+
+.operation h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+}
+
+#operation-form { 
+    display: grid;
+    gap: 10px;
+}
+
+#operation-amount { 
+    width: min(100%, 320px);
+    padding: 12px;
+    border: 1px solid #394951;
+    border-radius: 8px;
+    color: #f3f5f7;
+    background: #182126;
+    font-size: 16px;
+}
+
+.operation-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.operation-buttons button {
+    padding: 11px 16px;
+    border: 1px solid #394951;
+    border-radius: 8px;
+    color: #f3f5f7;
+    background: #182126;
+    cursor: pointer;
+}
+
+.operation-buttons button[type='submit'] {
+    border-color: #70d6b1;
+    color: #102019;
+    background: #70d6b1;
+}
+
+.operation-buttons button:hover { 
+    filter: brightness(1.1);
+}
+
+
+@media (max-width: 600px) {
+    .atm {
+        padding: 22px;
+    }
+    
+    .actions {
+        grid-template-columns: 1fr;
+    }
+
+    
+}
