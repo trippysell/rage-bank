@@ -8,6 +8,10 @@ const operationTitle = document.querySelector('#operation-title')
 const operationForm = document.querySelector('#operation-form')
 const cancelButton = document.querySelector('#operation-cancel')
 
+const operationAmount = document.querySelector('#operation-amount')
+const operationMessage = document.querySelector('#operation-message')
+let selectedOperation = null
+
 const testAccounts = { 
     main: {
         balance: 5000,
@@ -60,7 +64,10 @@ const operationTitles = {
 
 operationButtons.forEach((button) => {
     button.addEventListener('click', () => {
-        operationTitle.textContent = operationTitles[button.dataset.operation]
+        selectedOperation = button.dataset.operation
+        operationTitle.textContent = operationTitles[selectedOperation]
+        operationMessage.hidden = true
+        operationForm.reset()
         operationPanel.hidden = false
     })
 })
@@ -72,6 +79,39 @@ cancelButton.addEventListener('click', () => {
 
 operationForm.addEventListener('submit', (event) => {
     event.preventDefault()
+
+    const amount = operationAmount.valueAsNumber 
+    const account = testAccounts[accountSelect.value]
+
+    if(!Number.isSafeInteger(amount) || amount <= 0) {
+        operationMessage.textContent = 'Введи положительную целую сумму'
+        operationMessage.hidden = false
+        return
+    }
+
+    if (selectedOperation === 'transfer') { 
+        operationMessage.textContent = 'Перевод добавим следующим шагом'
+        operationMessage.hidden = false
+        return
+    }
+
+    if(selectedOperation === 'withdraw' && amount > account.balance) {
+        operationMessage.textContent = 'На счёте недостаточно средств'
+        operationMessage.hidden = false
+        return
+    }
+
+    const isDeposit = selectedOperation === 'deposit'
+    const transactionAmount = isDeposit ? amount : -amount
+
+    account.balance += transactionAmount
+    account.history.unshift({
+        title: operationTitles[selectedOperation],
+        amount: transactionAmount
+    })
+    renderSelectedAccount()
+    operationPanel.hidden = true
+    operationForm.reset()
 })
 
 accountSelect.addEventListener('change', renderSelectedAccount)
