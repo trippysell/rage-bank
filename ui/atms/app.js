@@ -16,23 +16,10 @@ const recipientField = document.querySelector('#recipient-field')
 const recipientSelect = document.querySelector('#recipient-account')
 const atm = document.querySelector('.atm')
 const closeButton = document.querySelector('.atm_close')
-
-const testAccounts = { 
-    main: {
-        balance: 5000,
-        history: [
-            {title: 'Пополнение', amount: 1000},
-            { title: 'Снятие', amount: -500 },
-        ],
-    },
-    savings: {
-        balance: 12500,
-        history: [],
-    },
-}
+const mockBankApi = window.mockBankApi
 
 function renderSelectedAccount() {
-    const account = testAccounts[accountSelect.value]
+    const account = mockBankApi.getAccount(accountSelect.value)
 
     if(!account){
         accountBalance.textContent = 'Баланс недоступен'
@@ -102,11 +89,27 @@ closeButton.addEventListener('click', () => {
     atm.hidden = true
 })
 
+document.addEventListener('keydown', (event) => {
+    if(event.key !== 'Escape') {
+        return
+    }
+
+    if(!operationPanel.hidden) {
+        operationPanel.hidden = true
+        operationForm.hidden = false
+        operationForm.reset()
+        operationMessage.hidden = true
+        operationMessage.classList.remove('operation_message_success')
+        return
+    }
+    atm.hidden = true
+})
+
 operationForm.addEventListener('submit', (event) => {
     event.preventDefault()
 
     const amount = operationAmount.valueAsNumber 
-    const account = testAccounts[accountSelect.value]
+    const account = mockBankApi.getAccount(accountSelect.value)
 
     if(!Number.isSafeInteger(amount) || amount <= 0) {
         operationMessage.textContent = 'Введи положительную целую сумму'
@@ -114,36 +117,19 @@ operationForm.addEventListener('submit', (event) => {
         return
     }
 
-    if (selectedOperation === 'transfer') { 
-        const recipientId = recipientSelect.value
-        const recipient = testAccounts[recipientId]
-
-        if(recipientId === accountSelect.value) {
-            operationMessage.textContent = 'Выбери другой счёт для перевода'
+    if(selectedOperation === 'transfer') {
+        try { 
+            mockBankApi.transfer(
+                accountSelect.value,
+                recipientSelect.value,
+                amount
+            )
+        } catch (err) {
+            operationMessage.textContent = err.message
+            operationMessage.classList.remove('operation_message_success')
             operationMessage.hidden = false
             return
         }
-
-        if(amount > account.balance) {
-            operationMessage.textContent = 'На счёте недостаточно средств'
-            operationMessage.hidden = false
-            return
-        }
-
-        const senderName = accountSelect.options[accountSelect.selectedIndex].text
-        const recipientName = recipientSelect.options[recipientSelect.selectedIndex].text
-
-        account.balance -= amount
-        recipient.balance += amount
-
-        account.history.unshift({
-            title: `Перевод на счёт «${recipientName}»`,
-            amount: -amount,
-        })
-        recipient.history.unshift({
-            title: `Перевод со счёта «${senderName}»`,
-            amount,
-        })
         renderSelectedAccount()
         showOperationSuccess('Перевод выполнен')
         return
@@ -155,16 +141,16 @@ operationForm.addEventListener('submit', (event) => {
         return
     }
 
-    const isDeposit = selectedOperation === 'deposit'
-    const transactionAmount = isDeposit ? amount : -amount
-
-    account.balance += transactionAmount
-    account.history.unshift({
-        title: operationTitles[selectedOperation],
-        amount: transactionAmount
-    })
+   if(selectedOperation === 'deposit') {
+    mockBankApi.deposit(accountSelect.value, amount)
     renderSelectedAccount()
-    showOperationSuccess( isDeposit ? 'Пополнение выполнено' : 'Снятие выполнено')
+    showOperationSuccess('Пополнение выполнено')
+    return
+   }
+
+    mockBankApi.withdraw(accountSelect.value, amount)
+    renderSelectedAccount()
+    showOperationSuccess('Снятие выполнено')
 })
 
 accountSelect.addEventListener('change', renderSelectedAccount)
