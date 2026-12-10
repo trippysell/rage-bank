@@ -17,28 +17,62 @@ const accountName = {
     savings: 'Накопительный',
 }
 
-window.mockBankApi = {
-    getAccount(accountType) {
-        return accounts[accountType] ?? null
+function createApiError(code, message) {
+    const error = new Error(message)
+    error.code = code 
+    return error
+}
+
+ /**
+ * Контракт bankApi:
+ * getAccount(type) -> Promise<AccountSnapshot | null>
+ * deposit(type, amount) -> Promise<void>
+ * withdraw(type, amount) -> Promise<void>
+ * transfer(senderType, recipientType, amount) -> Promise<void>
+ *
+ * Ошибки операций: Error с полями code и message.
+ */
+
+window.bankApi = {
+    async getAccount(accountType) {
+        const account = accounts[accountType]
+
+        if(! account) {
+            return null
+        }
+
+        return {
+            balance: account.balance,
+            history: account.history.map((transaction) => ({...transaction}))
+        }
     },
-    deposit(accountType, amount) {
+    async deposit(accountType, amount) {
         const account = accounts[accountType]
 
         if(!account) {
-            throw new Error('Счет не найден')
+            throw createApiError('ACCOUNT_NOT_FOUND', 'Счёт не найден')
+        }
+        if(!Number.isSafeInteger(amount) || amount <= 0){
+            throw createApiError('INVALID_AMOUNT', 'Введи положительную целую сумму')
         }
         account.balance += amount
         account.history.unshift({
             title: "Пополнение",
             amount
         })
-        return account
     },
-    withdraw(accountType, amount) {
+   async withdraw(accountType, amount) {
         const account = accounts[accountType]
 
         if(!account) {
-            throw new Error('Счет не найден')
+            throw createApiError('ACCOUNT_NOT_FOUND', 'Счёт не найден')
+        }
+
+        if(!Number.isSafeInteger(amount) || amount <= 0){
+            throw createApiError('INVALID_AMOUNT', 'Введи положительную целую сумму')
+        }
+        if(amount > account.balance) {
+            throw createApiError('INSUFFICIENT_FUNDS', 'На счёте недостаточно средств')
         }
 
         account.balance -= amount
@@ -46,23 +80,22 @@ window.mockBankApi = {
             title: 'Снятие',
             amount: - amount,
         })
-        return account
     },
-    transfer(senderType, recipientType, amount) {
+    async transfer(senderType, recipientType, amount) {
         const sender = accounts[senderType]
         const recipient = accounts[recipientType]
 
         if(!sender || !recipient){
-            throw new Error('Счёт не найден')
+            throw createApiError('ACCOUNT_NOT_FOUND', 'Счёт не найден')
         }
         if (senderType === recipientType){
-            throw new Error('Выбери другой счёт для перевода')
+            throw createApiError('TRANSFER_TO_SAME_ACCOUNT', 'Выбери другой счёт для перевода')
         }
         if(!Number.isSafeInteger(amount) || amount <= 0) {
-            throw new Error('Введи положительную целую сумму')
+            throw createApiError('INVALID_AMOUNT', 'Введи положительную целую сумму')
         }
         if(amount > sender.balance){
-            throw new Error('На счёте недостаточно средств')
+            throw createApiError('INSUFFICIENT_FUNDS', 'На счёте недостаточно средств')
         }
         sender.balance -= amount
         recipient.balance += amount

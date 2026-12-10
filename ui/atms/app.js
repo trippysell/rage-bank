@@ -16,10 +16,10 @@ const recipientField = document.querySelector('#recipient-field')
 const recipientSelect = document.querySelector('#recipient-account')
 const atm = document.querySelector('.atm')
 const closeButton = document.querySelector('.atm_close')
-const mockBankApi = window.mockBankApi
+const bankApi = window.bankApi
 
 async function renderSelectedAccount() {
-    const account = await mockBankApi.getAccount(accountSelect.value)
+    const account = await bankApi.getAccount(accountSelect.value)
 
     if(!account){
         accountBalance.textContent = 'Баланс недоступен'
@@ -124,7 +124,7 @@ operationForm.addEventListener('submit',  async (event) => {
 
     if(selectedOperation === 'transfer') {
         try { 
-           await mockBankApi.transfer(
+           await bankApi.transfer(
                 accountSelect.value,
                 recipientSelect.value,
                 amount
@@ -133,14 +133,14 @@ operationForm.addEventListener('submit',  async (event) => {
             showOperationError(err)
             return
         }
-        renderSelectedAccount()
+        await renderSelectedAccount()
         showOperationSuccess('Перевод выполнен')
         return
     }
 
     if(selectedOperation === 'withdraw') {
         try { 
-           await mockBankApi.withdraw(
+           await bankApi.withdraw(
                accountSelect.value,
                amount
             )
@@ -148,14 +148,14 @@ operationForm.addEventListener('submit',  async (event) => {
             showOperationError(err)
             return
         }
-        renderSelectedAccount()
+        await renderSelectedAccount()
         showOperationSuccess('Снятие выполнено')
         return
     }
 
    if(selectedOperation === 'deposit') {
     try{
-        await mockBankApi.deposit(
+        await bankApi.deposit(
             accountSelect.value, 
             amount
         )
@@ -163,7 +163,7 @@ operationForm.addEventListener('submit',  async (event) => {
         showOperationError(err)
         return
     }
-    renderSelectedAccount()
+    await renderSelectedAccount()
     showOperationSuccess('Пополнение выполнено')
     return
    }
