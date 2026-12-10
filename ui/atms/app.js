@@ -18,8 +18,8 @@ const atm = document.querySelector('.atm')
 const closeButton = document.querySelector('.atm_close')
 const mockBankApi = window.mockBankApi
 
-function renderSelectedAccount() {
-    const account = mockBankApi.getAccount(accountSelect.value)
+async function renderSelectedAccount() {
+    const account = await mockBankApi.getAccount(accountSelect.value)
 
     if(!account){
         accountBalance.textContent = 'Баланс недоступен'
@@ -59,6 +59,12 @@ function showOperationSuccess(message) {
     operationMessage.classList.add('operation_message_success')
     operationMessage.hidden = false 
     operationForm.hidden = true
+}
+
+function showOperationError(err) {
+    operationMessage.textContent = err.message
+    operationMessage.classList.remove('operation_message_success')
+    operationMessage.hidden = false
 }
 
 operationButtons.forEach((button) => {
@@ -105,11 +111,10 @@ document.addEventListener('keydown', (event) => {
     atm.hidden = true
 })
 
-operationForm.addEventListener('submit', (event) => {
+operationForm.addEventListener('submit',  async (event) => {
     event.preventDefault()
 
     const amount = operationAmount.valueAsNumber 
-    const account = mockBankApi.getAccount(accountSelect.value)
 
     if(!Number.isSafeInteger(amount) || amount <= 0) {
         operationMessage.textContent = 'Введи положительную целую сумму'
@@ -119,15 +124,13 @@ operationForm.addEventListener('submit', (event) => {
 
     if(selectedOperation === 'transfer') {
         try { 
-            mockBankApi.transfer(
+           await mockBankApi.transfer(
                 accountSelect.value,
                 recipientSelect.value,
                 amount
             )
         } catch (err) {
-            operationMessage.textContent = err.message
-            operationMessage.classList.remove('operation_message_success')
-            operationMessage.hidden = false
+            showOperationError(err)
             return
         }
         renderSelectedAccount()
@@ -135,22 +138,35 @@ operationForm.addEventListener('submit', (event) => {
         return
     }
 
-    if(selectedOperation === 'withdraw' && amount > account.balance) {
-        operationMessage.textContent = 'На счёте недостаточно средств'
-        operationMessage.hidden = false
+    if(selectedOperation === 'withdraw') {
+        try { 
+           await mockBankApi.withdraw(
+               accountSelect.value,
+               amount
+            )
+        } catch (err) {
+            showOperationError(err)
+            return
+        }
+        renderSelectedAccount()
+        showOperationSuccess('Снятие выполнено')
         return
     }
 
    if(selectedOperation === 'deposit') {
-    mockBankApi.deposit(accountSelect.value, amount)
+    try{
+        await mockBankApi.deposit(
+            accountSelect.value, 
+            amount
+        )
+    } catch (err) {
+        showOperationError(err)
+        return
+    }
     renderSelectedAccount()
     showOperationSuccess('Пополнение выполнено')
     return
    }
-
-    mockBankApi.withdraw(accountSelect.value, amount)
-    renderSelectedAccount()
-    showOperationSuccess('Снятие выполнено')
 })
 
 accountSelect.addEventListener('change', renderSelectedAccount)
