@@ -33,10 +33,10 @@
         
         <section class="operation" id="operation-panel" aria-live="polite" hidden>
             <h2 id="operation-title"></h2>
+            <p id="operation-message" class="operation_message" role="status" hidden></p>
 
             <form id="operation-form">
                 <label for="operation-amount">Сумма</label>
-                <p id="operation-message" class="operation_message" role="alert" hidden></p>
                 <input 
                     id="operation-amount"
                     type="number"
@@ -44,6 +44,13 @@
                     step="1"
                     required
                 >
+                <div id="recipient-field" hidden>
+                    <label for="recipient-account">Счёт получателя</label>
+                    <select id="recipient-account">
+                        <option value="main">Основной</option>
+                        <option value="savings">Накопительный</option>
+                    </select>
+                </div>
                 <div class="operation-buttons">
                     <button type="submit">Продолжить</button>
                     <button type="button" id="operation-cancel">Отмена</button>

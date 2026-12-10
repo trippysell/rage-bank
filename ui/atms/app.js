@@ -12,6 +12,11 @@ const operationAmount = document.querySelector('#operation-amount')
 const operationMessage = document.querySelector('#operation-message')
 let selectedOperation = null
 
+const recipientField = document.querySelector('#recipient-field')
+const recipientSelect = document.querySelector('#recipient-account')
+const atm = document.querySelector('.atm')
+const closeButton = document.querySelector('.atm_close')
+
 const testAccounts = { 
     main: {
         balance: 5000,
@@ -62,19 +67,39 @@ const operationTitles = {
     transfer: 'Перевод',
 }
 
+function showOperationSuccess(message) {
+    operationMessage.textContent = message
+    operationMessage.classList.add('operation_message_success')
+    operationMessage.hidden = false 
+    operationForm.hidden = true
+}
+
 operationButtons.forEach((button) => {
     button.addEventListener('click', () => {
         selectedOperation = button.dataset.operation
+        recipientField.hidden = selectedOperation !== 'transfer'
         operationTitle.textContent = operationTitles[selectedOperation]
         operationMessage.hidden = true
         operationForm.reset()
+        if(selectedOperation === 'transfer') {
+            recipientSelect.value = accountSelect.value === 'main' ? 'savings' : 'main'
+        }
         operationPanel.hidden = false
+        operationMessage.classList.remove('operation_message_success')
+        operationForm.hidden = false
     })
 })
 
 cancelButton.addEventListener('click', () => {
+    operationForm.hidden = false 
+    operationMessage.hidden = true
+    operationMessage.classList.remove('operation_message_success')
     operationPanel.hidden = true
     operationForm.reset()
+})
+
+closeButton.addEventListener('click', () => {
+    atm.hidden = true
 })
 
 operationForm.addEventListener('submit', (event) => {
@@ -90,8 +115,37 @@ operationForm.addEventListener('submit', (event) => {
     }
 
     if (selectedOperation === 'transfer') { 
-        operationMessage.textContent = 'Перевод добавим следующим шагом'
-        operationMessage.hidden = false
+        const recipientId = recipientSelect.value
+        const recipient = testAccounts[recipientId]
+
+        if(recipientId === accountSelect.value) {
+            operationMessage.textContent = 'Выбери другой счёт для перевода'
+            operationMessage.hidden = false
+            return
+        }
+
+        if(amount > account.balance) {
+            operationMessage.textContent = 'На счёте недостаточно средств'
+            operationMessage.hidden = false
+            return
+        }
+
+        const senderName = accountSelect.options[accountSelect.selectedIndex].text
+        const recipientName = recipientSelect.options[recipientSelect.selectedIndex].text
+
+        account.balance -= amount
+        recipient.balance += amount
+
+        account.history.unshift({
+            title: `Перевод на счёт «${recipientName}»`,
+            amount: -amount,
+        })
+        recipient.history.unshift({
+            title: `Перевод со счёта «${senderName}»`,
+            amount,
+        })
+        renderSelectedAccount()
+        showOperationSuccess('Перевод выполнен')
         return
     }
 
@@ -110,8 +164,7 @@ operationForm.addEventListener('submit', (event) => {
         amount: transactionAmount
     })
     renderSelectedAccount()
-    operationPanel.hidden = true
-    operationForm.reset()
+    showOperationSuccess( isDeposit ? 'Пополнение выполнено' : 'Снятие выполнено')
 })
 
 accountSelect.addEventListener('change', renderSelectedAccount)

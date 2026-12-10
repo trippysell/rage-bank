@@ -201,6 +201,10 @@ body {
     color: #ff9a9a;
 }
 
+.operation_message_success { 
+    color: #70d6b1;
+}
+
 @media (max-width: 600px) {
     .atm {
         padding: 22px;
